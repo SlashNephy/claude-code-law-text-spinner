@@ -13,23 +13,38 @@ type EGovLawData struct {
 			LawBody *struct {
 				LawTitle      string `json:"LawTitle"`
 				MainProvision *struct {
-					Part []*struct {
-						Chapter []*struct {
-							Article []*struct {
-								ArticleCaption string `json:"ArticleCaption"`
-								ArticleTitle   string `json:"ArticleTitle"`
-								Paragraph      []*struct {
-									ParagraphSentence *struct {
-										Sentence []string `json:"Sentence"`
-									} `json:"ParagraphSentence"`
-								} `json:"Paragraph"`
-							} `json:"Article"`
-						} `json:"Chapter"`
-					} `json:"Part"`
+					Part    []*LawPart    `json:"Part"`
+					Chapter []*LawChapter `json:"Chapter"`
+					Article []*LawArticle `json:"Article"`
 				} `json:"MainProvision"`
 			} `json:"LawBody"`
 		} `json:"Law"`
 	} `json:"law_full_text"`
+}
+
+type LawPart struct {
+	Chapter []*LawChapter `json:"Chapter"`
+}
+
+type LawChapter struct {
+	Article []*LawArticle `json:"Article"`
+}
+
+type LawArticle struct {
+	ArticleCaption *string `json:"ArticleCaption"`
+	ArticleTitle   string  `json:"ArticleTitle"`
+	Paragraph      []*struct {
+		Num               string `json:"Num"`
+		ParagraphSentence *struct {
+			Sentence []string `json:"Sentence"`
+		} `json:"ParagraphSentence"`
+		Item []*struct {
+			ItemTitle    string `json:"ItemTitle"`
+			ItemSentence *struct {
+				Sentence []string `json:"Sentence"`
+			} `json:"ItemSentence"`
+		}
+	} `json:"Paragraph"`
 }
 
 func FetchEGovLawData(ctx context.Context, id string) (*EGovLawData, error) {

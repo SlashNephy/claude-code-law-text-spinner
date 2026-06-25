@@ -14,46 +14,86 @@ type DisplayFormat int
 
 const (
 	DisplayFormatFull         DisplayFormat = 1
+	DisplayFormatFullLine     DisplayFormat = 4
 	DisplayFormatSentence     DisplayFormat = 2
 	DisplayFormatArticleTitle DisplayFormat = 3
 )
 
 func BuildVerbs(lawData *domain.EGovLawData, format DisplayFormat) []string {
-	var verbs []string
+	var articles []*domain.LawArticle
 	for _, part := range lawData.LawFullText.Law.LawBody.MainProvision.Part {
 		for _, chapter := range part.Chapter {
 			for _, article := range chapter.Article {
-				for _, paragraph := range article.Paragraph {
-					switch format {
-					case DisplayFormatFull:
-						for _, sentence := range paragraph.ParagraphSentence.Sentence {
-							verbs = append(
-								verbs,
-								strings.TrimSpace(
-									formatVerb(
-										fmt.Sprintf(
-											"%s ——— %s%s %s",
-											sentence,
-											lawData.LawFullText.Law.LawBody.LawTitle,
-											article.ArticleTitle,
-											article.ArticleCaption,
-										),
-									),
-								),
-							)
-						}
-					case DisplayFormatSentence:
-						for _, sentence := range paragraph.ParagraphSentence.Sentence {
-							verbs = append(verbs, formatVerb(sentence))
-						}
-					case DisplayFormatArticleTitle:
-						if article.ArticleCaption == "" {
-							continue
-						}
+				articles = append(articles, article)
+			}
+		}
+	}
+	for _, chapter := range lawData.LawFullText.Law.LawBody.MainProvision.Chapter {
+		for _, article := range chapter.Article {
+			articles = append(articles, article)
+		}
+	}
+	for _, article := range lawData.LawFullText.Law.LawBody.MainProvision.Article {
+		articles = append(articles, article)
+	}
 
-						verbs = append(verbs, formatVerb(article.ArticleTitle+article.ArticleCaption))
-					}
+	verbs := make([]string, 0, len(articles))
+	for _, article := range articles {
+		for _, paragraph := range article.Paragraph {
+			switch format {
+			case DisplayFormatFull:
+				var builder strings.Builder
+				if article.ArticleCaption == nil {
+					_, _ = fmt.Fprintf(&builder, "%s %s\n", lawData.LawFullText.Law.LawBody.LawTitle, article.ArticleTitle)
+				} else {
+					_, _ = fmt.Fprintf(&builder, "%s %s %s\n", lawData.LawFullText.Law.LawBody.LawTitle, article.ArticleTitle, *article.ArticleCaption)
 				}
+
+				_, _ = fmt.Fprintf(&builder, "%s %s\n", paragraph.Num, strings.Join(paragraph.ParagraphSentence.Sentence, ""))
+
+				verbs = append(
+					verbs,
+					strings.TrimSpace(
+						formatVerb(builder.String()),
+					),
+				)
+			case DisplayFormatFullLine:
+				for _, sentence := range paragraph.ParagraphSentence.Sentence {
+					var verb string
+					if article.ArticleCaption == nil {
+						verb = fmt.Sprintf(
+							"%s ——— %s %s",
+							sentence,
+							lawData.LawFullText.Law.LawBody.LawTitle,
+							article.ArticleTitle,
+						)
+					} else {
+						verb = fmt.Sprintf(
+							"%s ——— %s %s %s",
+							sentence,
+							lawData.LawFullText.Law.LawBody.LawTitle,
+							article.ArticleTitle,
+							*article.ArticleCaption,
+						)
+					}
+
+					verbs = append(
+						verbs,
+						strings.TrimSpace(
+							formatVerb(verb),
+						),
+					)
+				}
+			case DisplayFormatSentence:
+				for _, sentence := range paragraph.ParagraphSentence.Sentence {
+					verbs = append(verbs, formatVerb(sentence))
+				}
+			case DisplayFormatArticleTitle:
+				if article.ArticleCaption == nil {
+					continue
+				}
+
+				verbs = append(verbs, formatVerb(article.ArticleTitle+*article.ArticleCaption))
 			}
 		}
 	}

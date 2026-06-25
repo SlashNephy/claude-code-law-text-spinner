@@ -41,7 +41,8 @@ func do(ctx context.Context, lawID string, format DisplayFormat) error {
 		return nil
 	}
 
-	slog.Info("extracted verbs", slog.Any("verbs", newVerbs))
+	slog.Info("extracted verbs", slog.Int("verbs", len(newVerbs)))
+	_, _ = fmt.Fprintln(os.Stderr, strings.Join(newVerbs, "\n"))
 
 	settings["spinnerVerbs"] = &domain.ClaudeCodeSpinnerVerbs{
 		Mode:  "replace",
